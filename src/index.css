@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --header-height: 112px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: 'DM Sans', 'Inter', system-ui, sans-serif;
+    color: #0A0A0A;
+    background-color: #FFFFFF;
+  }
+}
