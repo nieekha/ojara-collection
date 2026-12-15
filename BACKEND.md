@@ -62,8 +62,9 @@ To test exactly what Cloudflare runs (local D1 + R2): `npm run cf:dev`.
 ## Deploying on Cloudflare (current setup)
 
 Push to `main`. Cloudflare builds (`npm run build`) and deploys (`npx wrangler deploy`).
-On the first deploy Wrangler creates the D1 database `ojara-collection-db` and the R2
-bucket `ojara-collection-media` by itself. The app creates its tables on first request.
+The D1 database `ojara-collection-db` and R2 bucket `ojara-collection-media` already exist
+(see `wrangler.jsonc`). The app creates its tables on its first request. Other branches build
+as previews with their own database and bucket (the `previews` block).
 
 ## Moving to a VPS or cPanel
 

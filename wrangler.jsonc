@@ -11,8 +11,7 @@
     // Only these paths run the backend; every other request is a static file.
     "run_worker_first": ["/api/*", "/media/*"]
   },
-  // Created automatically on the first deploy (no IDs needed).
-  "d1_databases": [{ "binding": "DB", "database_name": "ojara-collection-db" }],
+  "d1_databases": [{ "binding": "DB", "database_name": "ojara-collection-db", "database_id": "33a4b5cc-bf1e-4c70-b0b5-6314cad65efb" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ojara-collection-media" }],
   "vars": {
     // SHA-256 of the one-time token used to create the first admin. Safe to publish:
