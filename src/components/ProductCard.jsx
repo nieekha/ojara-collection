@@ -1,6 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import { getDiscountedPrice } from '../data/catalog';
 import { useCart } from '../context/CartContext';
+import { srcSet, SIZES } from '../lib/img';
 
 export default function ProductCard({ product, compact = false }) {
   const navigate = useNavigate();
@@ -8,10 +10,15 @@ export default function ProductCard({ product, compact = false }) {
   const finalPrice = getDiscountedPrice(product);
   const outOfStock = !product.inStock;
   const hasSecondImage = product.images?.length > 1;
+  // The second photo only shows on mouse hover, so only download it then
+  // (phones never hover, and most visitors don't hover every card).
+  const [hovered, setHovered] = useState(false);
+  const href = `/products/${product.slug}`;
 
   return (
     <div
-      onClick={() => navigate(`/products/${product.slug}`)}
+      onClick={() => navigate(href)}
+      onMouseEnter={() => setHovered(true)}
       className="group cursor-pointer select-none"
     >
       <div
@@ -19,17 +26,21 @@ export default function ProductCard({ product, compact = false }) {
           compact ? 'mb-3' : 'mb-4'
         }`}
       >
-        <img
+        <img decoding="async"
           src={product.images?.[0]}
+          srcSet={srcSet(product.images?.[0])}
+          sizes={SIZES.card}
           alt={product.name}
           loading="lazy"
           className={`w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 ${
             hasSecondImage ? 'transition-opacity duration-300 group-hover:opacity-0' : ''
           }`}
         />
-        {hasSecondImage && (
-          <img
+        {hasSecondImage && hovered && (
+          <img decoding="async"
             src={product.images[1]}
+            srcSet={srcSet(product.images[1])}
+            sizes={SIZES.card}
             alt={product.name}
             loading="lazy"
             className="w-full h-full object-cover absolute inset-0 opacity-0 group-hover:opacity-100 transition-all duration-500 group-hover:scale-105"
@@ -69,7 +80,10 @@ export default function ProductCard({ product, compact = false }) {
         }`}
         style={{ color: '#B2B2B2' }}
       >
-        {product.name}
+        {/* A real link, so search engines (and keyboard users) can reach the product page. */}
+        <Link to={href} onClick={(e) => e.stopPropagation()} className="focus:outline-none focus-visible:underline">
+          {product.name}
+        </Link>
       </h3>
 
       <div

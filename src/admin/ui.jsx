@@ -4,7 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { Loader2, Upload, X, ArrowUp, ArrowDown, ImageOff } from 'lucide-react';
 import { api } from '../lib/api';
 
-export const adminApi = (path, opts = {}) => api(`/admin${path}`, { ...opts, admin: true });
+export const adminApi = (path, opts = {}) =>
+  api(`/admin${path}`, { ...opts, admin: true }).catch((e) => {
+    if (e.status === 401 && path !== '/login' && path !== '/setup') window.dispatchEvent(new Event('ojara-admin-signed-out'));
+    throw e;
+  });
 
 export const npr = (n) => `NPR ${Number(n || 0).toLocaleString()}`;
 export const when = (s) => (s ? new Date(s.replace(' ', 'T') + (s.includes('Z') ? '' : 'Z')).toLocaleString() : '—');
@@ -145,15 +149,19 @@ export function Toggle({ label, checked, onChange, hint }) {
 }
 
 // Comma-separated list editor, e.g. sizes "S, M, L".
+// Comma-separated list ("S, M, L"). Saved as you type, without duplicates.
+const parseList = (t) => [...new Set(t.split(',').map((s) => s.trim()).filter(Boolean))];
 export function ListInput({ value, onChange, placeholder }) {
   const [text, setText] = useState(value.join(', '));
-  useEffect(() => { setText(value.join(', ')); }, [value.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (parseList(text).join('|') !== value.join('|')) setText(value.join(', '));
+  }, [value.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Input
       value={text}
       placeholder={placeholder}
-      onChange={(e) => setText(e.target.value)}
-      onBlur={() => onChange(text.split(',').map((s) => s.trim()).filter(Boolean))}
+      onChange={(e) => { setText(e.target.value); onChange(parseList(e.target.value)); }}
+      onBlur={() => setText(parseList(text).join(', '))}
     />
   );
 }
@@ -179,9 +187,34 @@ export function Badge({ value }) {
 }
 
 // ---------- images ----------
+// Phone photos are often 4000px and 5 MB+. Shrink them to 1600px JPEGs before
+// uploading so the shop stays fast. PNGs (logos, the eSewa QR) keep their
+// exact pixels unless they are huge.
+const MAX_SIDE = 1600;
+async function shrink(file) {
+  const isPng = file.type === 'image/png';
+  if (isPng && file.size < 1.5 * 1024 * 1024) return file;
+  if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type) || typeof createImageBitmap !== 'function') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 600 * 1024) { bmp.close?.(); return file; }
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * scale), height: Math.round(bmp.height * scale) });
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff'; // transparent areas become white in a JPEG
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    bmp.close?.();
+    const blob = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', 0.82));
+    return blob && blob.size < file.size ? new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', { type: 'image/jpeg' }) : file;
+  } catch {
+    return file; // the server still checks and accepts the original
+  }
+}
+
 export async function uploadImage(file, folder = 'products') {
   const fd = new FormData();
-  fd.append('file', file);
+  fd.append('file', await shrink(file));
   fd.append('folder', folder);
   const { url } = await adminApi('/uploads', { method: 'POST', body: fd });
   return url;

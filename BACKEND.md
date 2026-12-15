@@ -7,7 +7,9 @@ the storefront talks to, and an admin panel at **`/admin`**. The same code runs 
 ## How it fits together
 
 ```
-Browser ──► /                     static site (React, built into dist/)
+Browser ──► / , /shop, /products/… pages: built site + each page's SEO tags and the
+                                   live catalog written in (server/routes/pages.js)
+        ──► /assets, /products/*.jpg  static files, cached by browsers
         ──► /admin                admin panel (same site, loaded only on /admin)
         ──► /api/...              backend (server/)
         ──► /media/...            uploaded photos
@@ -19,7 +21,7 @@ Browser ──► /                     static site (React, built into dist/)
    photos:   R2 bucket                      photos:   data/media/
 ```
 
-Everything else (`server/app.js`, `server/routes/`, `server/db/`) is shared.
+Everything else (`server/app.js`, `server/routes/`, `server/db/`, `shared/`) is shared.
 
 ## Where things are
 
@@ -30,6 +32,9 @@ Everything else (`server/app.js`, `server/routes/`, `server/db/`) is shared.
 | Database tables | `server/db/migrations/0001_init.js` |
 | Starting data (the catalog the site launched with) | `server/db/migrations/0002_seed.js` |
 | Password hashing, tokens | `server/lib/security.js` |
+| Page titles, descriptions, social previews, Google structured data | `shared/seo.js` |
+| Pages, `sitemap.xml`, `robots.txt` | `server/routes/pages.js` |
+| Catalog the shop shows (cached 15 s, cleared on every admin change) | `server/lib/catalog.js` |
 | Admin panel screens | `src/admin/pages/` |
 | Storefront ↔ API connection | `src/context/CatalogContext.jsx`, `src/lib/api.js` |
 | Cloudflare settings | `wrangler.jsonc` |
@@ -65,6 +70,23 @@ Push to `main`. Cloudflare builds (`npm run build`) and deploys (`npx wrangler d
 The D1 database `ojara-collection-db` and R2 bucket `ojara-collection-media` already exist
 (see `wrangler.jsonc`). The app creates its tables on its first request. Other branches build
 as previews with their own database and bucket (the `previews` block).
+
+## Speed and search engines
+
+- Every page arrives with its own `<title>`, description, canonical link, Open Graph /
+  WhatsApp preview and Google structured data (Product, BreadcrumbList, ClothingStore),
+  plus the live catalog, so the shop draws real content with no second request.
+  Unknown pages and removed products return a real **404**.
+- `/sitemap.xml` lists every live product and collection; `/robots.txt` points to it and
+  keeps `/admin` and `/api` out of search results. After you connect your own domain,
+  set `PUBLIC_ORIGIN` (Cloudflare: Worker → Settings → Variables; VPS: `.env`) to
+  `https://yourdomain.com` and submit `https://yourdomain.com/sitemap.xml` in
+  Google Search Console.
+- Product photos in `public/products/` come in two sizes: `name.jpg` (1400px) and
+  `name-sm.jpg` (640px, used for grids and phones). Photos uploaded in the admin are
+  shrunk to 1600px in the browser before upload.
+- Fonts are bundled with the site (no Google Fonts request). Hashed bundles are cached
+  for a year, product photos for a week.
 
 ## Moving to a VPS or cPanel
 

@@ -14,7 +14,9 @@ import { serveStatic } from '@hono/node-server/serve-static';
 import { readFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { Hono } from 'hono';
 import { createApp } from './app.js';
+import { parseHeaders, headersFor } from './lib/headers.js';
 import { sqliteAdapter } from './db/sqlite.js';
 import { diskStorage } from './storage/disk.js';
 
@@ -35,6 +37,8 @@ const db = sqliteAdapter(join(dataDir, 'ojara.db'));
 const storage = diskStorage(join(dataDir, 'media'));
 const dist = join(root, 'dist');
 
+const headerRules = parseHeaders(readFileSync(join(root, 'public', '_headers'), 'utf8'));
+let indexHtml;
 const app = createApp((c) => {
   const fwd = (h) => (trustProxy ? c.req.header(h)?.split(',')[0].trim() : undefined);
   return {
@@ -45,31 +49,26 @@ const app = createApp((c) => {
     setupTokenHash: env.ADMIN_SETUP_TOKEN_HASH,
     publicOrigin: env.PUBLIC_ORIGIN,
   };
+}, {
+  headerRules,
+  // Read once; restart the app after a new build (cPanel: "Restart", pm2: "pm2 restart").
+  indexHtml: async () => (indexHtml ??= readFileSync(join(dist, 'index.html'), 'utf8')),
 });
 
-// Same security headers Cloudflare applies from public/_headers: { '/*': {...}, '/admin/*': {...}, ... }
-const rules = {};
-let current;
-for (const line of readFileSync(join(root, 'public', '_headers'), 'utf8').split('\n')) {
-  if (/^\//.test(line)) rules[(current = line.trim())] = {};
-  else if (current && /^\s+\S+:/.test(line)) {
-    const [k, v] = line.trim().split(/:\s(.+)/);
-    rules[current][k] = v;
-  }
-}
-const matches = (pattern, path) => (pattern.endsWith('/*') ? path.startsWith(pattern.slice(0, -1)) : path === pattern);
-app.use('*', async (c, next) => {
-  await next();
-  if (c.req.path.startsWith('/api/') || c.req.path.startsWith('/media/')) return;
-  for (const [pattern, hs] of Object.entries(rules)) {
-    if (matches(pattern, c.req.path)) for (const [k, v] of Object.entries(hs)) c.res.headers.set(k, v);
-  }
+// Static files (bundles, product photos, logos), with the same headers Cloudflare applies.
+const serveFiles = serveStatic({ root: dist, index: '' });
+const outer = new Hono();
+outer.use('*', async (c, next) => {
+  const p = c.req.path;
+  if (p.startsWith('/api/') || p.startsWith('/media/') || !/\.[a-z0-9]{2,5}$/i.test(p) || p === '/robots.txt' || p === '/sitemap.xml') return next();
+  const res = await serveFiles(c, async () => {});
+  if (!res) return next();
+  for (const [k, v] of Object.entries(headersFor(headerRules, p))) res.headers.set(k, v);
+  return res;
 });
-app.use('*', serveStatic({ root: dist }));
-const indexHtml = () => readFileSync(join(dist, 'index.html'), 'utf8');
-app.get('*', (c) => c.html(indexHtml())); // single-page app fallback
+outer.route('/', app);
 
 const port = Number(env.PORT || 8787);
-serve({ fetch: app.fetch, port }, () => console.log(`Ojara Collection running on http://localhost:${port}`));
+serve({ fetch: outer.fetch, port }, () => console.log(`Ojara Collection running on http://localhost:${port}`));
 
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { db.close(); process.exit(0); });

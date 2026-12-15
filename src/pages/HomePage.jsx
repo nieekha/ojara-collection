@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCarousel from '../components/ProductCarousel';
 import { useCatalog } from '../context/CatalogContext';
+import { srcSet, SIZES } from '../lib/img';
 
 export default function HomePage() {
   const { HERO_SLIDES, MID_BANNER, HOME_COLLAGE, COLLECTIONS, INSTAGRAM_POSTS, PRODUCTS, STORE_INFO } = useCatalog();
@@ -50,14 +51,25 @@ export default function HomePage() {
             >
               <img
                 src={slide.image}
+                srcSet={srcSet(slide.image)}
+                sizes={SIZES.full}
                 alt={slide.title}
+                loading={idx === 0 ? 'eager' : 'lazy'}
+                fetchpriority={idx === 0 ? 'high' : 'auto'}
+                decoding="async"
                 className="w-full h-full object-cover object-center"
               />
               <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/35 to-transparent" />
               <div className="absolute inset-0 max-w-[1512px] mx-auto px-4 sm:px-6 lg:px-[102px] flex flex-col justify-center items-start">
-                <h1 className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-white uppercase tracking-tight mb-3 max-w-xl">
-                  {slide.title}
-                </h1>
+                {/* One main heading per page: the first slide's. */}
+                {(() => {
+                  const Heading = idx === 0 ? 'h1' : 'h2';
+                  return (
+                    <Heading className="font-display text-3xl sm:text-5xl md:text-6xl font-bold text-white uppercase tracking-tight mb-3 max-w-xl">
+                      {slide.title}
+                    </Heading>
+                  );
+                })()}
                 <p className="text-sm sm:text-base md:text-lg text-white/85 mb-6 max-w-md font-light">
                   {slide.subtitle}
                 </p>
@@ -139,8 +151,10 @@ export default function HomePage() {
             to="/shop?collection=office-essentials"
             className="group relative h-[340px] md:h-[480px] bg-gray-100 overflow-hidden block"
           >
-            <img
+            <img loading="lazy" decoding="async"
               src="/products/woolen-formal-fleece-2.jpg"
+              srcSet={srcSet("/products/woolen-formal-fleece-2.jpg")}
+              sizes={SIZES.half}
               alt="Office Essentials"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
@@ -162,8 +176,10 @@ export default function HomePage() {
             to="/products/winter-pea-coat"
             className="group relative h-[340px] md:h-[480px] bg-gray-100 overflow-hidden block"
           >
-            <img
+            <img loading="lazy" decoding="async"
               src="/products/winter-pea-coat-1.jpg"
+              srcSet={srcSet("/products/winter-pea-coat-1.jpg")}
+              sizes={SIZES.half}
               alt="Winter Coats"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
@@ -185,8 +201,10 @@ export default function HomePage() {
             to="/shop?collection=step-into-style"
             className="group relative h-[340px] md:h-[480px] bg-gray-100 overflow-hidden block"
           >
-            <img
+            <img loading="lazy" decoding="async"
               src="/products/DaHjPudE-kS-1.jpg"
+              srcSet={srcSet("/products/DaHjPudE-kS-1.jpg")}
+              sizes={SIZES.half}
               alt="Step Into Style"
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
@@ -220,8 +238,10 @@ export default function HomePage() {
             to={tile1.link}
             className="group relative h-full w-[60%] overflow-hidden bg-gray-100 block"
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={tile1.image}
+              srcSet={srcSet(tile1.image)}
+              sizes={SIZES.half}
               alt={tile1.title}
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               style={{ objectPosition: 'center 25%' }}
@@ -237,8 +257,10 @@ export default function HomePage() {
               to={tile2.link}
               className="group relative h-1/2 w-full overflow-hidden bg-gray-100 block"
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={tile2.image}
+                srcSet={srcSet(tile2.image)}
+                sizes={SIZES.half}
                 alt={tile2.title}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 style={{ objectPosition: 'center 25%' }}
@@ -253,8 +275,10 @@ export default function HomePage() {
               to={tile3.link}
               className="group relative h-1/2 w-full overflow-hidden bg-gray-100 block"
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={tile3.image}
+                srcSet={srcSet(tile3.image)}
+                sizes={SIZES.half}
                 alt={tile3.title}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                 style={{ objectPosition: 'center 25%' }}
@@ -270,8 +294,10 @@ export default function HomePage() {
             to={tile4.link}
             className="group relative h-full w-[20%] overflow-hidden bg-gray-100 block"
           >
-            <img
+            <img loading="lazy" decoding="async"
               src={tile4.image}
+              srcSet={srcSet(tile4.image)}
+              sizes={SIZES.half}
               alt={tile4.title}
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               style={{ objectPosition: 'center 25%' }}
@@ -330,8 +356,10 @@ export default function HomePage() {
               to={`/shop?collection=${col.id}`}
               className="group relative aspect-[16/9] bg-gray-100 overflow-hidden rounded-sm block"
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={col.image}
+                srcSet={srcSet(col.image)}
+                sizes={SIZES.half}
                 alt={col.name}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
               />
@@ -370,8 +398,10 @@ export default function HomePage() {
                   idx % 2 === 1 ? 'md:mt-8' : 'md:mt-0'
                 }`}
               >
-                <img
+                <img loading="lazy" decoding="async"
                   src={post.image}
+                  srcSet={srcSet(post.image)}
+                  sizes={SIZES.card}
                   alt={`@${STORE_INFO.instagramHandle} on Instagram`}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                 />

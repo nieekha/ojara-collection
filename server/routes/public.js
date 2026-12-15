@@ -1,7 +1,8 @@
 // Storefront API: catalog, checkout, order tracking, contact form, images.
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { productOut, collectionOut, homeItemOut, priceOf, getSettings } from '../lib/mappers.js';
+import { productOut, priceOf, getSettings } from '../lib/mappers.js';
+import { buildCatalog } from '../lib/catalog.js';
 import { rateLimit } from '../lib/rate-limit.js';
 import { orderNumber } from '../lib/security.js';
 import { readJson, fail } from '../lib/http.js';
@@ -40,25 +41,8 @@ export function publicRoutes() {
 
   // Everything the storefront needs in one cached response.
   api.get('/catalog', async (c) => {
-    const db = c.get('db');
-    const [settings, products, collections, home] = await Promise.all([
-      getSettings(db),
-      db.all('SELECT * FROM products WHERE active = 1 ORDER BY sort_order, created_at'),
-      db.all('SELECT * FROM collections WHERE active = 1 ORDER BY sort_order'),
-      db.all('SELECT * FROM home_items WHERE active = 1 ORDER BY kind, sort_order'),
-    ]);
-    const items = home.map(homeItemOut);
     c.header('Cache-Control', 'public, max-age=15, stale-while-revalidate=60');
-    return c.json({
-      store: { ...settings.store_info, shipping: settings.shipping },
-      esewa: settings.esewa,
-      midBanner: settings.mid_banner,
-      collections: collections.map(collectionOut),
-      products: products.map(productOut),
-      slides: items.filter((i) => i.kind === 'slide'),
-      tiles: items.filter((i) => i.kind === 'tile'),
-      instagram: items.filter((i) => i.kind === 'instagram'),
-    });
+    return c.json(await buildCatalog(c.get('db')));
   });
 
   // Checkout. Prices, shipping and totals are always worked out here from the

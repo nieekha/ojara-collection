@@ -75,7 +75,7 @@ export default function ProductEdit() {
               <Field label="Name">
                 <Input required maxLength={140} value={p.name} onChange={(e) => { set('name')(e); if (!slugTouched) set('slug')(slugify(e.target.value)); }} />
               </Field>
-              <Field label="Web address" hint={`ojaracollection.com/products/${p.slug || '…'}`}>
+              <Field label="Web address" hint={`${window.location.host}/products/${p.slug || '…'}`}>
                 <Input required value={p.slug} onChange={(e) => { setSlugTouched(true); set('slug')(slugify(e.target.value)); }} />
               </Field>
               <Field label="Description"><Textarea rows={5} maxLength={4000} value={p.description} onChange={set('description')} /></Field>

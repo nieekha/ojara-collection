@@ -10,7 +10,7 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="space-y-4">
             <Link to="/" className="inline-block">
-              <img
+              <img loading="lazy" decoding="async"
                 src="/ojara-logo-white.png"
                 alt="OJARA COLLECTION"
                 className="h-8 w-auto mb-2"

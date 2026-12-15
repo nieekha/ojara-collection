@@ -5,6 +5,7 @@ import { useCart } from '../context/CartContext';
 import { useCatalog } from '../context/CatalogContext';
 import { getDiscountedPrice } from '../data/catalog';
 import { api } from '../lib/api';
+import { srcSet, SIZES } from '../lib/img';
 
 export default function CartDrawer() {
   const { STORE_INFO, ESEWA } = useCatalog();
@@ -127,7 +128,7 @@ export default function CartDrawer() {
                 <div className="border border-black px-5 py-4 text-left text-sm space-y-2">
                   <p className="text-xs uppercase tracking-wider font-semibold">Pay with eSewa</p>
                   {ESEWA?.qrImage && (
-                    <img src={ESEWA.qrImage} alt="eSewa QR code" className="w-44 h-44 object-contain mx-auto" />
+                    <img loading="lazy" decoding="async" src={ESEWA.qrImage} alt="eSewa QR code" className="w-44 h-44 object-contain mx-auto" />
                   )}
                   <p>
                     eSewa ID: <span className="font-bold">{ESEWA?.id || STORE_INFO.phone}</span>
@@ -292,8 +293,10 @@ export default function CartDrawer() {
                     key={`${item.product.id}-${item.size}-${item.color}`}
                     className="flex gap-4 pb-5 border-b border-gray-100"
                   >
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={item.product.images?.[0]}
+                      srcSet={srcSet(item.product.images?.[0])}
+                      sizes={SIZES.thumb}
                       alt={item.product.name}
                       className="w-20 h-24 object-cover bg-gray-100 rounded-sm shrink-0"
                     />

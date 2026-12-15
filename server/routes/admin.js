@@ -6,6 +6,7 @@ import { productOut, collectionOut, homeItemOut, getSettings } from '../lib/mapp
 import { rateLimit, clearRateLimit } from '../lib/rate-limit.js';
 import { hashPassword, verifyPassword, randomToken, sha256Hex, safeEqual, DUMMY_HASH } from '../lib/security.js';
 import { exportSql } from '../lib/backup.js';
+import { invalidateCatalog } from '../lib/catalog.js';
 import { readJson, fail } from '../lib/http.js';
 
 const SESSION_HOURS = 12;
@@ -87,6 +88,22 @@ async function startSession(c, adminId) {
   setCookie(c, name, token, { ...opts, maxAge: SESSION_HOURS * 3600 });
 }
 
+// The signed-in admin's session, or null. Expired sessions are removed.
+async function findSession(c) {
+  const token = getCookie(c, sessionCookie(c).name);
+  if (!token || token.length > 100) return null;
+  const db = c.get('db');
+  const id = await sha256Hex(token);
+  const s = await db.get(`SELECT s.id, s.expires_at, a.id AS admin_id, a.email, a.name FROM sessions s
+    JOIN admins a ON a.id = s.admin_id WHERE s.id = ?`, id);
+  if (!s) return null;
+  if (s.expires_at < new Date().toISOString()) {
+    await db.run('DELETE FROM sessions WHERE id = ?', id);
+    return null;
+  }
+  return { ...s, token };
+}
+
 const audit = (c, action, entity = '', entityId = '', details = '') =>
   c.get('db').run('INSERT INTO audit_log (admin_id, action, entity, entity_id, details) VALUES (?, ?, ?, ?, ?)',
     c.get('admin')?.id ?? null, action, entity, String(entityId), typeof details === 'string' ? details : JSON.stringify(details));
@@ -119,6 +136,8 @@ export function adminRoutes() {
       if (origin && origin !== new URL(c.req.url).origin && origin !== c.get('publicOrigin')) return fail(c, 403, 'Forbidden');
     }
     await next();
+    // Any change made in the admin shows on the site straight away.
+    if (c.req.method !== 'GET' && c.res.status < 400) invalidateCatalog(c.get('db'));
   });
 
   r.onError((e, c) => {
@@ -165,27 +184,29 @@ export function adminRoutes() {
     return c.json({ ok: true });
   });
 
+  // Who is signed in (always 200, so the admin panel's first check never logs an error).
+  r.get('/session', async (c) => {
+    const s = await findSession(c);
+    if (s) return c.json({ admin: { id: s.admin_id, email: s.email, name: s.name }, needsSetup: false });
+    const { n } = await c.get('db').get('SELECT COUNT(*) AS n FROM admins');
+    return c.json({ admin: null, needsSetup: n === 0 });
+  });
+
   // ----- everything below needs a valid session
   r.use('*', async (c, next) => {
     const { name, opts } = sessionCookie(c);
-    const token = getCookie(c, name);
-    if (!token) return fail(c, 401, 'Please sign in.');
-    const db = c.get('db');
-    const id = await sha256Hex(token);
-    const s = await db.get(`SELECT s.id, s.expires_at, a.id AS admin_id, a.email, a.name FROM sessions s
-      JOIN admins a ON a.id = s.admin_id WHERE s.id = ?`, id);
-    if (!s || s.expires_at < new Date().toISOString()) {
-      if (s) await db.run('DELETE FROM sessions WHERE id = ?', id);
-      deleteCookie(c, name, opts);
+    const s = await findSession(c);
+    if (!s) {
+      if (getCookie(c, name)) deleteCookie(c, name, opts);
       return fail(c, 401, 'Your session expired. Please sign in again.');
     }
     // Sliding expiry: renew when less than half the session is left.
     if (new Date(s.expires_at) - Date.now() < (SESSION_HOURS / 2) * 3600_000) {
-      await db.run('UPDATE sessions SET expires_at = ? WHERE id = ?', isoIn(SESSION_HOURS), id);
-      setCookie(c, name, token, { ...opts, maxAge: SESSION_HOURS * 3600 });
+      await c.get('db').run('UPDATE sessions SET expires_at = ? WHERE id = ?', isoIn(SESSION_HOURS), s.id);
+      setCookie(c, name, s.token, { ...opts, maxAge: SESSION_HOURS * 3600 });
     }
     c.set('admin', { id: s.admin_id, email: s.email, name: s.name });
-    c.set('sessionId', id);
+    c.set('sessionId', s.id);
     await next();
   });
 

@@ -9,6 +9,8 @@ import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import { ContactPage, TrackOrderPage, PolicyPage } from './pages/InfoPages';
+import NotFoundPage from './pages/NotFoundPage';
+import Seo from './components/Seo';
 
 // The admin panel is a separate bundle, downloaded only when /admin is opened.
 const AdminApp = lazy(() => import('./admin/AdminApp'));
@@ -44,6 +46,7 @@ function Store() {
   return (
     <CatalogProvider>
       <CartProvider>
+        <Seo />
         <div className="min-h-screen flex flex-col bg-white text-[#0A0A0A]">
           <Header />
           <div className="flex-1">
@@ -89,6 +92,7 @@ function Store() {
                   />
                 }
               />
+              <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </div>
           <Footer />

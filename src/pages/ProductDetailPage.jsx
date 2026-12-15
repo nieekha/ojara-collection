@@ -5,11 +5,21 @@ import { getDiscountedPrice } from '../data/catalog';
 import { useCatalog } from '../context/CatalogContext';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
+import NotFoundPage from './NotFoundPage';
+import { srcSet, SIZES } from '../lib/img';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
+  const { PRODUCTS, settled } = useCatalog();
+  const product = PRODUCTS.find((p) => p.slug === slug);
+  // A product that isn't in the copy we have yet may still be in the live catalog.
+  if (!product) return settled ? <NotFoundPage what="product" /> : <main className="min-h-[70vh]" aria-busy="true" />;
+  // key: start fresh (first photo, first size) when moving from one product to another
+  return <ProductDetail key={product.id} product={product} />;
+}
+
+function ProductDetail({ product }) {
   const { PRODUCTS, STORE_INFO } = useCatalog();
-  const product = PRODUCTS.find((p) => p.slug === slug) || PRODUCTS[0];
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] || 'M');
   const [selectedColor, setSelectedColor] = useState(product.colors?.[0] || 'Default');
@@ -46,7 +56,11 @@ export default function ProductDetailPage() {
           <div className="space-y-4">
             <div className="aspect-[3/4] bg-gray-100 overflow-hidden rounded-sm">
               <img
+                fetchpriority="high"
+                decoding="async"
                 src={product.images?.[selectedImage] || product.images?.[0]}
+                srcSet={srcSet(product.images?.[selectedImage] || product.images?.[0])}
+                sizes={SIZES.half}
                 alt={product.name}
                 className="w-full h-full object-cover"
               />
@@ -61,7 +75,7 @@ export default function ProductDetailPage() {
                       selectedImage === idx ? 'border-black' : 'border-transparent'
                     }`}
                   >
-                    <img src={img} alt="" className="w-full h-full object-cover" />
+                    <img loading="lazy" decoding="async" src={img} srcSet={srcSet(img)} sizes={SIZES.thumb} alt="" className="w-full h-full object-cover" />
                   </button>
                 ))}
               </div>

@@ -32,13 +32,19 @@ export default function AdminApp() {
 
   const check = async () => {
     try {
-      const admin = await adminApi('/me');
-      setState({ loading: false, admin, needsSetup: false });
+      const { admin, needsSetup } = await adminApi('/session');
+      setState({ loading: false, admin, needsSetup });
     } catch {
-      const { needsSetup } = await adminApi('/setup-status').catch(() => ({ needsSetup: false }));
-      setState({ loading: false, admin: null, needsSetup });
+      setState({ loading: false, admin: null, needsSetup: false });
     }
   };
+
+  // If the session runs out while working, go back to the sign-in screen.
+  useEffect(() => {
+    const onExpired = () => setState((s) => (s.admin ? { loading: false, admin: null, needsSetup: false } : s));
+    window.addEventListener('ojara-admin-signed-out', onExpired);
+    return () => window.removeEventListener('ojara-admin-signed-out', onExpired);
+  }, []);
 
   useEffect(() => {
     document.title = 'Admin · Ojara Collection';

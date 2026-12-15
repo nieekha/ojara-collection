@@ -113,6 +113,8 @@ export default function Header() {
             >
               <img
                 src="/ojara-logo-dark.png"
+                width={640}
+                height={160}
                 alt="OJARA COLLECTION"
                 className="h-9 sm:h-11 w-auto object-contain"
               />

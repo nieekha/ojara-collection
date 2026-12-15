@@ -6,12 +6,15 @@ import { secureHeaders } from 'hono/secure-headers';
 import { bodyLimit } from 'hono/body-limit';
 import { publicRoutes, mediaRoute } from './routes/public.js';
 import { adminRoutes } from './routes/admin.js';
+import { pageRoutes } from './routes/pages.js';
+import { headersFor } from './lib/headers.js';
 import { migrate } from './db/migrate.js';
 
 /**
  * @param {(c) => { db, storage, ip: string, https: boolean, setupTokenHash?: string, publicOrigin?: string }} resolve
+ * @param {{ indexHtml: (c) => Promise<string>, headerRules: Array }} site the built index.html and the rules from public/_headers
  */
-export function createApp(resolve) {
+export function createApp(resolve, site) {
   const app = new Hono();
   const migrated = new WeakMap(); // one migration check per database connection
 
@@ -38,6 +41,17 @@ export function createApp(resolve) {
   app.route('/api/admin', adminRoutes());
   app.route('/media', mediaRoute());
   app.all('/api/*', (c) => c.json({ error: 'Not found' }, 404));
+
+  // Storefront pages, sitemap.xml and robots.txt, with the same headers as static files.
+  app.use('*', async (c, next) => {
+    await next();
+    if (c.req.path.startsWith('/api/') || c.req.path.startsWith('/media/')) return;
+    for (const [k, v] of Object.entries(headersFor(site.headerRules, c.req.path))) if (!c.res.headers.has(k) || k !== 'Cache-Control') c.res.headers.set(k, v);
+  });
+  // The admin panel is a plain single-page app: no SEO, never indexed.
+  app.get('/admin', async (c) => c.html(await site.indexHtml(c)));
+  app.get('/admin/*', async (c) => c.html(await site.indexHtml(c)));
+  app.route('/', pageRoutes(site.indexHtml));
 
   app.onError((e, c) => {
     console.error(e);

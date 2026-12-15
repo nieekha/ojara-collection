@@ -8,9 +8,12 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    // Only these paths run the backend; every other request is a static file.
-    "run_worker_first": ["/api/*", "/media/*"]
+    // Pages, the API and uploads run the backend (pages get their own title,
+    // description and preview image). Bundles and photos are plain static files.
+    "run_worker_first": ["/*", "!/assets/*", "!/products/*.jpg", "!/products/*.png", "!/products/*.webp", "!/ojara-*.png", "!/pretty-*.png", "!/admin", "!/admin/*"]
   },
+  // Lets server/worker.js read public/_headers, so pages and files share one set of security headers.
+  "rules": [{ "type": "Text", "globs": ["**/_headers"], "fallthrough": true }],
   "d1_databases": [{ "binding": "DB", "database_name": "ojara-collection-db", "database_id": "33a4b5cc-bf1e-4c70-b0b5-6314cad65efb" }],
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ojara-collection-media" }],
   "vars": {
