@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Search, X, ShoppingBag, Menu } from 'lucide-react';
-import { STORE_INFO } from '../data/catalog';
 import { useCart } from '../context/CartContext';
 
 const NAV_LINKS = [

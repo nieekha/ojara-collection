@@ -2,17 +2,10 @@ import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ProductCarousel from '../components/ProductCarousel';
-import {
-  HERO_SLIDES,
-  MID_BANNER,
-  HOME_COLLAGE,
-  COLLECTIONS,
-  INSTAGRAM_POSTS,
-  PRODUCTS,
-  STORE_INFO,
-} from '../data/catalog';
+import { useCatalog } from '../context/CatalogContext';
 
 export default function HomePage() {
+  const { HERO_SLIDES, MID_BANNER, HOME_COLLAGE, COLLECTIONS, INSTAGRAM_POSTS, PRODUCTS, STORE_INFO } = useCatalog();
   const [slideIndex, setSlideIndex] = useState(0);
   const navigate = useNavigate();
   const touchStartX = useRef(null);
@@ -22,9 +15,9 @@ export default function HomePage() {
       setSlideIndex((prev) => (prev + 1) % HERO_SLIDES.length);
     }, 8000);
     return () => clearInterval(timer);
-  }, []);
+  }, [HERO_SLIDES.length]);
 
-  const currentSlide = HERO_SLIDES[slideIndex];
+  const currentSlide = HERO_SLIDES[slideIndex % HERO_SLIDES.length];
   const featuredProducts = PRODUCTS.filter((p) => p.isFeatured);
   const bestSellers = PRODUCTS.filter((p) => p.isBestSeller);
   const newArrivals = PRODUCTS.filter((p) => p.isNewArrival);

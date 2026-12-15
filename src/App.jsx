@@ -1,6 +1,7 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, lazy, Suspense } from 'react';
 import { CartProvider } from './context/CartContext';
+import { CatalogProvider } from './context/CatalogContext';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import CartDrawer from './components/CartDrawer';
@@ -8,6 +9,9 @@ import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
 import ProductDetailPage from './pages/ProductDetailPage';
 import { ContactPage, TrackOrderPage, PolicyPage } from './pages/InfoPages';
+
+// The admin panel is a separate bundle, downloaded only when /admin is opened.
+const AdminApp = lazy(() => import('./admin/AdminApp'));
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -20,8 +24,26 @@ function ScrollToTop() {
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
+      <Routes>
+        <Route
+          path="/admin/*"
+          element={
+            <Suspense fallback={null}>
+              <AdminApp />
+            </Suspense>
+          }
+        />
+        <Route path="*" element={<Store />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+function Store() {
+  return (
+    <CatalogProvider>
       <CartProvider>
-        <ScrollToTop />
         <div className="min-h-screen flex flex-col bg-white text-[#0A0A0A]">
           <Header />
           <div className="flex-1">
@@ -73,6 +95,6 @@ export default function App() {
           <CartDrawer />
         </div>
       </CartProvider>
-    </BrowserRouter>
+    </CatalogProvider>
   );
 }

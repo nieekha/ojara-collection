@@ -2,7 +2,8 @@ import { useMemo, useState, useEffect } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import ProductCard from '../components/ProductCard';
-import { PRODUCTS, getDiscountedPrice } from '../data/catalog';
+import { getDiscountedPrice } from '../data/catalog';
+import { useCatalog } from '../context/CatalogContext';
 
 const COLLECTION_OPTIONS = [
   { label: 'Office Essentials', value: 'office-essentials' },
@@ -18,6 +19,7 @@ const CATEGORY_OPTIONS = [
 ];
 
 export default function ShopPage() {
+  const { PRODUCTS } = useCatalog();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlQuery = searchParams.get('q') || '';
   const urlCollection = searchParams.get('collection') || '';
@@ -127,6 +129,7 @@ export default function ShopPage() {
 
     return list;
   }, [
+    PRODUCTS,
     searchText,
     selectedCollections,
     selectedCategories,

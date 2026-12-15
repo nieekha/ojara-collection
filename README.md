@@ -24,3 +24,14 @@ npm run build
 - `src/pages/` — `HomePage`, `ShopPage` (sticky sidebar filters, search, sort), `ProductDetailPage`, and `InfoPages`
 - `public/products/` — Product photography
 - `public/` — Brand logos (`ojara-logo-dark.png`, `ojara-logo-white.png`, `ojara-favicon.png`)
+
+## Backend & admin panel
+
+Orders, products, homepage content and store settings live in a database and are
+managed at **`/admin`**. The same backend runs on Cloudflare (D1 + R2) and on a
+VPS or cPanel (SQLite file + local folder). See **[BACKEND.md](BACKEND.md)** for
+setup, deploying, moving hosts and security notes.
+
+```bash
+npm run build && npm start   # full site + API locally on http://localhost:8787
+```

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ChevronLeft, Check } from 'lucide-react';
-import { PRODUCTS, getDiscountedPrice } from '../data/catalog';
+import { getDiscountedPrice } from '../data/catalog';
+import { useCatalog } from '../context/CatalogContext';
 import { useCart } from '../context/CartContext';
 import ProductCard from '../components/ProductCard';
 
 export default function ProductDetailPage() {
   const { slug } = useParams();
+  const { PRODUCTS, STORE_INFO } = useCatalog();
   const product = PRODUCTS.find((p) => p.slug === slug) || PRODUCTS[0];
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedSize, setSelectedSize] = useState(product.sizes?.[0] || 'M');
@@ -161,8 +163,8 @@ export default function ProductDetailPage() {
             </button>
 
             <div className="border-t border-gray-200 pt-5 text-xs text-gray-500 space-y-1.5">
-              <p>• Kathmandu Valley Delivery: NPR 100 (Free above NPR 4,999)</p>
-              <p>• Outside Valley Delivery: NPR 200 across Nepal</p>
+              <p>• Kathmandu Valley Delivery: NPR {STORE_INFO.shipping.valley}{STORE_INFO.shipping.freeValleyAbove != null && ` (Free above NPR ${STORE_INFO.shipping.freeValleyAbove.toLocaleString()})`}</p>
+              <p>• Outside Valley Delivery: NPR {STORE_INFO.shipping.outsideValley} across Nepal</p>
               <p>• 7-Day Easy Size Exchange</p>
             </div>
           </div>

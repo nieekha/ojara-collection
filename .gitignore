@@ -3,3 +3,10 @@ dist/
 .DS_Store
 *.local
 *.log
+
+# Local database, uploads and secrets (never commit)
+data/
+.env
+.env.*
+!.env.example
+.wrangler/

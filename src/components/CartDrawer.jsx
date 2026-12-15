@@ -1,9 +1,13 @@
 import { useState } from 'react';
-import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { X, Plus, Minus, Trash2, ShoppingBag, CheckCircle2, Loader2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
-import { getDiscountedPrice, STORE_INFO } from '../data/catalog';
+import { useCatalog } from '../context/CatalogContext';
+import { getDiscountedPrice } from '../data/catalog';
+import { api } from '../lib/api';
 
 export default function CartDrawer() {
+  const { STORE_INFO, ESEWA } = useCatalog();
   const {
     items,
     isCartOpen,
@@ -18,34 +22,54 @@ export default function CartDrawer() {
   const [region, setRegion] = useState('valley');
   const [paymentMethod, setPaymentMethod] = useState('cod');
   const [orderPlaced, setOrderPlaced] = useState(null);
-  const [form, setForm] = useState({ name: '', phone: '', address: '' });
+  const [form, setForm] = useState({ name: '', phone: '', address: '', note: '', website: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   if (!isCartOpen) return null;
 
+  // null means the admin switched free delivery off; missing means the built-in default.
+  const freeAbove = 'freeValleyAbove' in STORE_INFO.shipping ? STORE_INFO.shipping.freeValleyAbove : 4999;
   const shippingFee =
-    subtotal >= 4999 && region === 'valley'
+    freeAbove !== null && subtotal >= freeAbove && region === 'valley'
       ? 0
       : region === 'valley'
       ? STORE_INFO.shipping.valley
       : STORE_INFO.shipping.outsideValley;
   const total = subtotal + (items.length ? shippingFee : 0);
 
-  const handleCheckout = (e) => {
+  // Sends the order to the backend, which re-checks every price, size and
+  // stock level and returns the real order number and total.
+  const handleCheckout = async (e) => {
     e.preventDefault();
-    const orderNum = `PT-${Math.floor(100000 + Math.random() * 900000)}`;
-    setOrderPlaced({
-      orderNumber: orderNum,
-      paymentMethod,
-      total,
-      customerName: form.name,
-    });
-    clearCart();
+    if (submitting) return;
+    setSubmitting(true);
+    setError('');
+    try {
+      const res = await api('/orders', {
+        method: 'POST',
+        body: {
+          customer: { name: form.name, phone: form.phone, address: form.address, region, note: form.note },
+          paymentMethod,
+          items: items.map((i) => ({ productId: i.product.id, size: i.size, color: i.color, quantity: i.quantity })),
+          website: form.website,
+        },
+      });
+      setOrderPlaced({ ...res, customerName: form.name });
+      clearCart();
+      setForm({ name: '', phone: '', address: '', note: '', website: '' });
+    } catch (err) {
+      setError(err.message || 'Could not place your order. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const closeAll = () => {
     setIsCartOpen(false);
     setCheckoutMode(false);
     setOrderPlaced(null);
+    setError('');
   };
 
   return (
@@ -84,7 +108,7 @@ export default function CartDrawer() {
                     : 'Order Confirmed!'}
                 </h3>
                 <p className="text-sm text-gray-500 mt-2">
-                  Thank you for shopping with OJARA COLLECTION, {orderPlaced.customerName}.
+                  Thank you for shopping with {STORE_INFO.name}, {orderPlaced.customerName}.
                 </p>
               </div>
               <div className="bg-gray-100 px-6 py-5 rounded-sm">
@@ -97,7 +121,32 @@ export default function CartDrawer() {
                 <p className="text-sm text-gray-600 mt-3">
                   Total: <span className="font-bold">NPR {orderPlaced.total.toLocaleString()}</span>
                 </p>
+                <p className="text-xs text-gray-500 mt-2">Save this number to track your order.</p>
               </div>
+              {orderPlaced.paymentMethod === 'esewa' && (
+                <div className="border border-black px-5 py-4 text-left text-sm space-y-2">
+                  <p className="text-xs uppercase tracking-wider font-semibold">Pay with eSewa</p>
+                  {ESEWA?.qrImage && (
+                    <img src={ESEWA.qrImage} alt="eSewa QR code" className="w-44 h-44 object-contain mx-auto" />
+                  )}
+                  <p>
+                    eSewa ID: <span className="font-bold">{ESEWA?.id || STORE_INFO.phone}</span>
+                    {ESEWA?.name ? ` (${ESEWA.name})` : ''}
+                  </p>
+                  <p>
+                    Amount: <span className="font-bold">NPR {orderPlaced.total.toLocaleString()}</span> · Remark:{' '}
+                    <span className="font-bold">{orderPlaced.orderNumber}</span>
+                  </p>
+                  {ESEWA?.instructions && <p className="text-gray-500 text-xs">{ESEWA.instructions}</p>}
+                </div>
+              )}
+              <Link
+                to="/track"
+                onClick={closeAll}
+                className="block text-xs underline text-gray-500 hover:text-black"
+              >
+                Track this order
+              </Link>
               <button
                 onClick={closeAll}
                 className="w-full bg-black text-white py-3.5 text-sm uppercase tracking-wider font-medium hover:opacity-90 transition-opacity"
@@ -118,6 +167,17 @@ export default function CartDrawer() {
             </div>
           ) : checkoutMode ? (
             <form id="checkout-form" onSubmit={handleCheckout} className="space-y-5">
+              {/* Hidden from people; bots that fill it are rejected. */}
+              <input
+                type="text"
+                name="website"
+                tabIndex={-1}
+                autoComplete="off"
+                aria-hidden="true"
+                className="hidden"
+                value={form.website}
+                onChange={(e) => setForm({ ...form, website: e.target.value })}
+              />
               <div>
                 <label className="block text-xs uppercase tracking-wider text-gray-500 mb-1.5">
                   Full Name
@@ -158,7 +218,7 @@ export default function CartDrawer() {
                         : 'border-gray-300 text-gray-700'
                     }`}
                   >
-                    Kathmandu Valley (NPR 100)
+                    Kathmandu Valley (NPR {STORE_INFO.shipping.valley})
                   </button>
                   <button
                     type="button"
@@ -169,7 +229,7 @@ export default function CartDrawer() {
                         : 'border-gray-300 text-gray-700'
                     }`}
                   >
-                    Outside Valley (NPR 200)
+                    Outside Valley (NPR {STORE_INFO.shipping.outsideValley})
                   </button>
                 </div>
               </div>
@@ -310,13 +370,20 @@ export default function CartDrawer() {
               </div>
             </div>
 
+            {error && (
+              <p role="alert" className="text-sm text-red-700 bg-red-50 border border-red-200 px-3 py-2">
+                {error}
+              </p>
+            )}
             {checkoutMode ? (
               <button
                 type="submit"
                 form="checkout-form"
-                className="w-full bg-black text-white py-3.5 text-sm uppercase tracking-wider font-medium hover:opacity-90 transition-opacity"
+                disabled={submitting}
+                className="w-full bg-black text-white py-3.5 text-sm uppercase tracking-wider font-medium hover:opacity-90 transition-opacity disabled:opacity-60 flex items-center justify-center gap-2"
               >
-                Place Order
+                {submitting && <Loader2 size={16} className="animate-spin" />}
+                {submitting ? 'Placing Order…' : 'Place Order'}
               </button>
             ) : (
               <button

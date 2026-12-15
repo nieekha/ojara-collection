@@ -1,8 +1,23 @@
 {
+  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "ojara-collection",
+  "main": "server/worker.js",
   "compatibility_date": "2026-11-27",
+  "compatibility_flags": ["nodejs_compat"],
   "assets": {
     "directory": "./dist",
-    "not_found_handling": "single-page-application"
-  }
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    // Only these paths run the backend; every other request is a static file.
+    "run_worker_first": ["/api/*", "/media/*"]
+  },
+  // Created automatically on the first deploy (no IDs needed).
+  "d1_databases": [{ "binding": "DB", "database_name": "ojara-collection-db" }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "ojara-collection-media" }],
+  "vars": {
+    // SHA-256 of the one-time token used to create the first admin. Safe to publish:
+    // the token can't be worked out from it, and it stops working once an admin exists.
+    "ADMIN_SETUP_TOKEN_HASH": "45eea3256dc8f7882e35351638f5394cf82f589ec36d91de14d6b85669e99ffe"
+  },
+  "observability": { "enabled": true }
 }

@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { getDiscountedPrice } from '../data/catalog';
+import { useCatalog } from './CatalogContext';
 
 const CartContext = createContext(null);
 
@@ -13,6 +14,14 @@ export function CartProvider({ children }) {
     }
   });
   const [isCartOpen, setIsCartOpen] = useState(false);
+  const { PRODUCTS, live } = useCatalog();
+
+  // When live prices arrive, refresh the saved bag so it never shows an old price.
+  useEffect(() => {
+    if (!live) return;
+    const byId = new Map(PRODUCTS.map((p) => [p.id, p]));
+    setItems((prev) => prev.map((i) => (byId.has(i.product.id) ? { ...i, product: byId.get(i.product.id) } : i)));
+  }, [PRODUCTS, live]);
 
   useEffect(() => {
     try {
