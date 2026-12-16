@@ -100,13 +100,13 @@ export const HOME_COLLAGE = [
 export const COLLECTIONS = [
   {
     id: 'office-essentials',
-    name: 'Office Essentials',
+    name: 'Workwear Classics',
     description: 'Chinese woolen formal pants, belted trousers, and tailored winter coats.',
     image: '/products/woolen-formal-fleece-2.jpg',
   },
   {
     id: 'step-into-style',
-    name: 'Step Into Style',
+    name: 'Shoes for Every Occasion',
     description: 'Pointed slingback heels, beaded mesh mules, and everyday flat slides.',
     image: '/products/DaHjPudE-kS-1.jpg',
   },

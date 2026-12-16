@@ -335,14 +335,14 @@ export default function HomePage() {
         viewAllHref="/shop?sort=newest"
       />
 
-      {/* Office Essentials */}
+      {/* Modern Tailoring: the collection cards */}
       <section className="max-w-[1512px] mx-auto px-4 sm:px-6 lg:px-[102px] py-14 md:py-[82px]">
         <div className="flex items-center justify-between mb-10">
           <h2 className="font-display text-3xl md:text-4xl font-bold text-black">
-            Office Essentials
+            Modern Tailoring
           </h2>
           <Link
-            to="/shop?collection=office-essentials"
+            to="/shop"
             className="text-sm font-medium text-gray-500 hover:text-black flex items-center gap-1"
           >
             View All <ChevronRight size={16} />
