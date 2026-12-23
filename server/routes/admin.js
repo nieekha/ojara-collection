@@ -8,6 +8,7 @@ import { hashPassword, verifyPassword, randomToken, sha256Hex, safeEqual, DUMMY_
 import { exportSql } from '../lib/backup.js';
 import { invalidateCatalog } from '../lib/catalog.js';
 import { readJson, fail } from '../lib/http.js';
+import { COURIER, TRACKING_CODE } from '../../shared/courier.js';
 
 const SESSION_HOURS = 12;
 const isoIn = (h) => new Date(Date.now() + h * 3600_000).toISOString();
@@ -290,17 +291,20 @@ export function adminRoutes() {
       status: z.enum(ORDER_STATUS).optional(),
       payment_status: z.enum(PAYMENT_STATUS).optional(),
       admin_note: str(2000).optional(),
+      tracking_code: z.string().trim().toUpperCase().refine((v) => v === '' || TRACKING_CODE.test(v), 'Tracking codes use only letters, numbers and dashes, like KTMKTM12345-1234567').optional(),
       note: str(500).optional().default(''), // shown to the customer on Track Your Order
     }));
     const o = await db.get('SELECT * FROM orders WHERE id = ?', id);
     if (!o) return fail(c, 404, 'Order not found.');
     const stmts = [];
     const sets = [], params = [];
-    for (const k of ['status', 'payment_status', 'admin_note']) if (input[k] !== undefined && input[k] !== o[k]) { sets.push(`${k} = ?`); params.push(input[k]); }
+    for (const k of ['status', 'payment_status', 'admin_note', 'tracking_code']) if (input[k] !== undefined && input[k] !== o[k]) { sets.push(`${k} = ?`); params.push(input[k]); }
     if (sets.length) stmts.push([`UPDATE orders SET ${sets.join(', ')}, updated_at = datetime('now') WHERE id = ?`, [...params, id]]);
     const adminId = c.get('admin').id;
+    const shippedWithCode = input.status === 'shipped' && (input.tracking_code ?? o.tracking_code);
+    const statusText = shippedWithCode ? `Order shipped with ${COURIER}.` : STATUS_TEXT[input.status];
     if (input.status && input.status !== o.status)
-      stmts.push(['INSERT INTO order_events (order_id, status, note, admin_id) VALUES (?, ?, ?, ?)', [id, input.status, input.note || STATUS_TEXT[input.status], adminId]]);
+      stmts.push(['INSERT INTO order_events (order_id, status, note, admin_id) VALUES (?, ?, ?, ?)', [id, input.status, input.note || statusText, adminId]]);
     else if (input.note)
       stmts.push(['INSERT INTO order_events (order_id, status, note, admin_id) VALUES (?, ?, ?, ?)', [id, input.status || o.status, input.note, adminId]]);
     if (input.payment_status && input.payment_status !== o.payment_status && input.payment_status === 'paid')

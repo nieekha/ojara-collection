@@ -1,10 +1,10 @@
 export const STORE_INFO = {
   name: 'OJARA COLLECTION',
   tagline: 'Every piece selected to reflect you',
-  est: '2022',
-  address: 'Imadol, Kathmandu 44600, Nepal',
-  phone: '9823633317',
-  email: 'hello@ojaracollection.com',
+  est: '2026',
+  address: 'Kathmandu 44600, Nepal',
+  phone: '9807497751',
+  email: 'ojaracollection@gmail.com',
   instagramHandle: 'ojaracollection',
   social: {
     instagram: 'https://www.instagram.com/ojaracollection',

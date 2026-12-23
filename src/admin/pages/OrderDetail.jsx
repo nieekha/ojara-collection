@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ChevronLeft, Phone } from 'lucide-react';
 import { useLoad, PageHeader, Card, Loading, ErrorBox, Badge, Button, Field, Textarea, Input, Thumb, npr, when, LABEL, adminApi, useToast } from '../ui';
+import { COURIER, trackingUrl } from '../../../shared/courier.js';
 
 const NEXT = {
   pending: [['confirmed', 'Confirm order'], ['cancelled', 'Cancel order']],
@@ -17,8 +18,10 @@ export default function OrderDetail() {
   const { data: o, error, loading, reload } = useLoad(`/orders/${id}`);
   const [note, setNote] = useState('');
   const [adminNote, setAdminNote] = useState('');
+  const [code, setCode] = useState('');
   const [busy, setBusy] = useState('');
   useEffect(() => { if (o) setAdminNote(o.admin_note); }, [o?.admin_note]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (o) setCode(o.tracking_code); }, [o?.tracking_code]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading && !o) return <Loading />;
   if (error) return <ErrorBox error={error} onRetry={reload} />;
@@ -66,12 +69,27 @@ export default function OrderDetail() {
 
           <Card title="Update order">
             <div className="space-y-4">
-              <Field label="Message to the customer (optional)" hint="Shown on Track Your Order with this update, e.g. a courier name.">
-                <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. Sent with Pathao, arriving tomorrow" />
+              {['confirmed', 'shipped', 'delivered'].includes(o.status) && (
+                <div>
+                  <Field label={`${COURIER} tracking code`} hint={o.status === 'confirmed' ? 'Paste it here, then press “Mark shipped”. The customer gets a tracking link.' : 'The customer sees this with a tracking link on Track Your Order.'}>
+                    <Input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} maxLength={40} placeholder="e.g. KTMKTM12345-1234567" autoComplete="off" spellCheck={false} />
+                  </Field>
+                  <div className="flex flex-wrap gap-2 mt-2 empty:hidden">
+                    {o.status !== 'confirmed' && code.trim() !== o.tracking_code && (
+                      <Button variant="secondary" loading={busy === 'code'} onClick={() => update({ tracking_code: code }, 'code')}>Save tracking code</Button>
+                    )}
+                    {o.tracking_code && (
+                      <a href={trackingUrl(o.tracking_code)} target="_blank" rel="noreferrer" className="text-sm underline py-2">Open on {COURIER}</a>
+                    )}
+                  </div>
+                </div>
+              )}
+              <Field label="Message to the customer (optional)" hint="Shown on Track Your Order with this update.">
+                <Input value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} placeholder="e.g. Arriving tomorrow afternoon" />
               </Field>
               <div className="flex flex-wrap gap-2">
                 {NEXT[o.status].map(([s, label]) => (
-                  <Button key={s} variant={s === 'cancelled' ? 'danger' : 'primary'} loading={busy === s} onClick={() => update({ status: s }, s)}>{label}</Button>
+                  <Button key={s} variant={s === 'cancelled' ? 'danger' : 'primary'} loading={busy === s} onClick={() => update(s === 'shipped' ? { status: s, tracking_code: code } : { status: s }, s)}>{label}</Button>
                 ))}
                 {o.payment_status !== 'paid' && o.status !== 'cancelled' && (
                   <Button variant="secondary" loading={busy === 'paid'} onClick={() => update({ payment_status: 'paid' }, 'paid')}>

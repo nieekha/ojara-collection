@@ -32,6 +32,7 @@ Everything else (`server/app.js`, `server/routes/`, `server/db/`, `shared/`) is 
 | Database tables | `server/db/migrations/0001_init.js` |
 | Starting data (the catalog the site launched with) | `server/db/migrations/0002_seed.js` |
 | Password hashing, tokens | `server/lib/security.js` |
+| Courier name and tracking link (Upaya) | `shared/courier.js` |
 | Page titles, descriptions, social previews, Google structured data | `shared/seo.js` |
 | Pages, `sitemap.xml`, `robots.txt` | `server/routes/pages.js` |
 | Catalog the shop shows (cached 15 s, cleared on every admin change) | `server/lib/catalog.js` |
@@ -115,7 +116,7 @@ Moving back to Cloudflare is the same in reverse:
 
 ## Changing the database
 
-Never edit a migration that has shipped. Add `server/db/migrations/0003_<name>.js`
+Never edit a migration that has shipped. Add `server/db/migrations/0004_<name>.js`
 (plain SQLite SQL) and list it in `server/db/migrations/index.js`. It runs automatically
 on the next start on every host.
 

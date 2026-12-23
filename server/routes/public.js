@@ -6,6 +6,7 @@ import { buildCatalog } from '../lib/catalog.js';
 import { rateLimit } from '../lib/rate-limit.js';
 import { orderNumber } from '../lib/security.js';
 import { readJson, fail } from '../lib/http.js';
+import { COURIER, trackingUrl } from '../../shared/courier.js';
 
 const phone = z.string().trim().transform((s) => s.replace(/[\s-]/g, '')).pipe(z.string().regex(/^\+?\d{7,15}$/, 'Enter a valid phone number'));
 
@@ -113,7 +114,9 @@ export function publicRoutes() {
       db.all('SELECT product_name, size, color, unit_price, quantity, image FROM order_items WHERE order_id = ?', o.id),
       db.all('SELECT status, note, created_at FROM order_events WHERE order_id = ? AND public = 1 ORDER BY id', o.id),
     ]);
+    const sent = o.tracking_code && ['shipped', 'delivered'].includes(o.status);
     return c.json({
+      tracking: sent ? { courier: COURIER, code: o.tracking_code, url: trackingUrl(o.tracking_code) } : null,
       orderNumber: o.order_number, status: o.status, paymentMethod: o.payment_method, paymentStatus: o.payment_status,
       subtotal: o.subtotal, shippingFee: o.shipping_fee, total: o.total, createdAt: o.created_at,
       items: items.map((i) => ({ name: i.product_name, size: i.size, color: i.color, price: i.unit_price, quantity: i.quantity, image: i.image })),

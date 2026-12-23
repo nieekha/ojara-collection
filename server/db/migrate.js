@@ -34,6 +34,12 @@ export async function migrate(db) {
     if (done.has(m.id)) continue;
     const stmts = splitSql(m.sql).map((sql) => [sql, []]);
     stmts.push(['INSERT OR IGNORE INTO _migrations (id, name) VALUES (?, ?)', [m.id, m.name]]);
-    await db.batch(stmts);
+    try {
+      await db.batch(stmts);
+    } catch (e) {
+      // Two cold starts can race on Cloudflare. The batch is all-or-nothing, so
+      // if the other one already recorded this migration, there is nothing to do.
+      if (!(await db.get('SELECT id FROM _migrations WHERE id = ?', m.id))) throw e;
+    }
   }
 }

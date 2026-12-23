@@ -164,7 +164,7 @@ export default function Footer() {
           {/* Store Info Column */}
           <div>
             <h4 className="font-medium text-sm uppercase tracking-wider mb-4 text-gray-200">
-              Visit Us
+              Contact
             </h4>
             <ul className="space-y-3 text-sm text-gray-400">
               <li>{STORE_INFO.address}</li>

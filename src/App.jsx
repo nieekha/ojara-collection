@@ -88,7 +88,7 @@ function Store() {
                 element={
                   <PolicyPage
                     title="Exchange & Refund Policy"
-                    body="Items may be exchanged within 7 days of delivery if unworn, unwashed, and in original packaging with tags attached. Please contact us at 9823633317 to arrange an exchange."
+                    body="Items may be exchanged within 7 days of delivery if unworn, unwashed, and in original packaging with tags attached. Please contact us at 9807497751 to arrange an exchange."
                   />
                 }
               />

@@ -1,6 +1,6 @@
 # Ojara Collection
 
-> *"Every piece selected to reflect you"* · Est. 2022
+> *"Every piece selected to reflect you"* · Est. 2026
 
 Official storefront web application for **Ojara Collection** (`@ojaracollection`), built with **React**, **Vite**, and **Tailwind CSS**.
 

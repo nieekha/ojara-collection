@@ -188,6 +188,23 @@ export function TrackOrderPage() {
               </ol>
             )}
 
+            {result.tracking && (
+              <div className="bg-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-xs uppercase tracking-wider text-gray-500">Shipped with {result.tracking.courier}</p>
+                  <p className="text-sm font-semibold text-black mt-1 break-all">{result.tracking.code}</p>
+                </div>
+                <a
+                  href={result.tracking.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="shrink-0 bg-black text-white px-5 py-3 text-xs uppercase tracking-wider font-medium text-center hover:opacity-90"
+                >
+                  Track parcel
+                </a>
+              </div>
+            )}
+
             <ul className="text-sm divide-y divide-gray-200">
               {result.items.map((it, i) => (
                 <li key={i} className="py-2 flex justify-between gap-3">
