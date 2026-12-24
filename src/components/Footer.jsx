@@ -192,7 +192,7 @@ export default function Footer() {
 
         <div className="border-t border-white/10 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-gray-500">
           <p>© {new Date().getFullYear()} {STORE_INFO.name}. All rights reserved.</p>
-          <p>Made in Nepal · Delivered across Nepal</p>
+          <p>Delivered across Nepal</p>
         </div>
       </div>
     </footer>
